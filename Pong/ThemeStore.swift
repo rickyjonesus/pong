@@ -113,7 +113,7 @@ final class ThemeStore: ObservableObject {
         setPurchased(owned)
     }
 
-    private func handle(_ result: VerificationResult<Transaction>) async {
+    private func handle(_ result: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let transaction) = result else {
             message = "Couldn't verify that purchase."
             return
