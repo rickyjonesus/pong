@@ -54,9 +54,13 @@ private struct CourtView: View {
     var body: some View {
         TimelineView(.animation(paused: engine.phase != .playing)) { context in
             Canvas { ctx, size in
-                drawNet(ctx: &ctx, size: size)
-                if let pickup = engine.activePickup { drawPickup(ctx: &ctx, pickup: pickup) }
-                drawPaddle(ctx: &ctx, x: engine.leftPaddleX, y: engine.leftPaddleY, height: engine.leftPaddleHeight, engine: engine)
+                if engine.endlessMode {
+                    drawWall(ctx: &ctx, size: size)
+                } else {
+                    drawNet(ctx: &ctx, size: size)
+                    if let pickup = engine.activePickup { drawPickup(ctx: &ctx, pickup: pickup) }
+                    drawPaddle(ctx: &ctx, x: engine.leftPaddleX, y: engine.leftPaddleY, height: engine.leftPaddleHeight, engine: engine)
+                }
                 drawPaddle(ctx: &ctx, x: engine.rightPaddleX, y: engine.rightPaddleY, height: engine.rightPaddleHeight, engine: engine)
                 drawBall(ctx: &ctx, engine: engine)
                 if let label = engine.lastCollectedLabel { drawCollectedLabel(ctx: &ctx, text: label, size: size) }
@@ -81,6 +85,10 @@ private struct CourtView: View {
                 }
                 let width = engine.courtSize.width
                 guard width > 0 else { return }
+                if engine.endlessMode {
+                    engine.rightPaddleTarget = value.location.y
+                    return
+                }
                 let isLeftSide = value.location.x < width / 2
                 if isLeftSide {
                     if engine.twoPlayerMode {
@@ -90,6 +98,11 @@ private struct CourtView: View {
                     engine.rightPaddleTarget = value.location.y
                 }
             }
+    }
+
+    private func drawWall(ctx: inout GraphicsContext, size: CGSize) {
+        let rect = CGRect(x: 0, y: 0, width: 6, height: size.height)
+        ctx.fill(Path(rect), with: .color(theme.paddle))
     }
 
     private func drawNet(ctx: inout GraphicsContext, size: CGSize) {
@@ -169,22 +182,38 @@ private struct ScoreBar: View {
     private var scoreRow: some View {
         HStack {
             Spacer()
-            Text("\(engine.leftScore)")
-                .frame(minWidth: 60)
-            Spacer()
-            Button {
-                engine.backToMenu()
-            } label: {
-                Image(systemName: "pause.fill")
-                    .foregroundStyle(theme.text.opacity(0.6))
-                    .padding(10)
+            if engine.endlessMode {
+                Text("\(engine.rallyHits) HITS")
+                    .frame(minWidth: 120)
+                Spacer()
+                Button {
+                    engine.backToMenu()
+                } label: {
+                    Image(systemName: "pause.fill")
+                        .foregroundStyle(theme.text.opacity(0.6))
+                        .padding(10)
+                }
+                Spacer()
+                Text(GameEngine.formattedTime(engine.elapsedTime))
+                    .frame(minWidth: 120)
+            } else {
+                Text("\(engine.leftScore)")
+                    .frame(minWidth: 60)
+                Spacer()
+                Button {
+                    engine.backToMenu()
+                } label: {
+                    Image(systemName: "pause.fill")
+                        .foregroundStyle(theme.text.opacity(0.6))
+                        .padding(10)
+                }
+                Spacer()
+                Text("\(engine.rightScore)")
+                    .frame(minWidth: 60)
             }
             Spacer()
-            Text("\(engine.rightScore)")
-                .frame(minWidth: 60)
-            Spacer()
         }
-        .font(.system(size: 44, weight: .bold, design: .monospaced))
+        .font(.system(size: engine.endlessMode ? 30 : 44, weight: .bold, design: .monospaced))
         .foregroundStyle(theme.text)
     }
 }
@@ -232,6 +261,11 @@ private struct MenuOverlay: View {
                     menuLabel("2 PLAYER  (PASS & PLAY)")
                 }
                 Button {
+                    engine.startEndless()
+                } label: {
+                    menuLabel("ENDLESS RALLY")
+                }
+                Button {
                     engine.startGame(twoPlayer: false, powerUps: true)
                 } label: {
                     menuLabel("1 PLAYER — POWER-UPS")
@@ -258,7 +292,9 @@ private struct MenuOverlay: View {
                 }
             }
 
-            Text("Drag on your half to move your paddle\nFirst to \(GameEngine.winningScore) wins\n\nPlay Nearby: hold two iPhones side by side\nand rally the ball across both screens")
+            Text(engine.bestHits > 0
+                 ? "Drag on your half to move your paddle\nFirst to \(GameEngine.winningScore) wins\nEndless best: \(engine.bestHits) hits · \(GameEngine.formattedTime(engine.bestTime))\n\nPlay Nearby: hold two iPhones side by side\nand rally the ball across both screens"
+                 : "Drag on your half to move your paddle\nFirst to \(GameEngine.winningScore) wins\nEndless Rally: keep the rally alive — one miss ends it\n\nPlay Nearby: hold two iPhones side by side\nand rally the ball across both screens")
                 .multilineTextAlignment(.center)
                 .font(.system(size: 15, weight: .medium, design: .monospaced))
                 .foregroundStyle(theme.text.opacity(0.5))
@@ -287,7 +323,7 @@ private struct ServeOverlay: View {
             Text("TAP TO SERVE")
                 .font(.system(size: 26, weight: .bold, design: .monospaced))
                 .foregroundStyle(theme.text)
-            Text(engine.twoPlayerMode ? "Player 1 (left) vs Player 2 (right)" : "You are the right paddle  •  CPU: \(engine.aiDifficulty.label)")
+            Text(engine.endlessMode ? "Keep the rally alive — one miss ends it" : (engine.twoPlayerMode ? "Player 1 (left) vs Player 2 (right)" : "You are the right paddle  •  CPU: \(engine.aiDifficulty.label)"))
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
                 .foregroundStyle(theme.text.opacity(0.6))
         }
@@ -304,18 +340,35 @@ private struct GameOverOverlay: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Text("\(engine.winner ?? "") WINS")
-                .font(.system(size: 40, weight: .heavy, design: .monospaced))
-                .foregroundStyle(theme.text)
-                .multilineTextAlignment(.center)
-
-            Text("\(engine.leftScore) — \(engine.rightScore)")
-                .font(.system(size: 24, weight: .bold, design: .monospaced))
-                .foregroundStyle(theme.text.opacity(0.7))
+            if engine.endlessMode {
+                Text("RALLY OVER")
+                    .font(.system(size: 40, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(theme.text)
+                    .multilineTextAlignment(.center)
+                if engine.isNewBest {
+                    Text("NEW BEST!")
+                        .font(.system(size: 20, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(theme.accent)
+                }
+                Text("\(engine.rallyHits) hits · \(GameEngine.formattedTime(engine.elapsedTime))")
+                    .font(.system(size: 24, weight: .bold, design: .monospaced))
+                    .foregroundStyle(theme.text.opacity(0.7))
+                Text("Best: \(engine.bestHits) hits · \(GameEngine.formattedTime(engine.bestTime))")
+                    .font(.system(size: 16, weight: .medium, design: .monospaced))
+                    .foregroundStyle(theme.text.opacity(0.5))
+            } else {
+                Text("\(engine.winner ?? "") WINS")
+                    .font(.system(size: 40, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(theme.text)
+                    .multilineTextAlignment(.center)
+                Text("\(engine.leftScore) — \(engine.rightScore)")
+                    .font(.system(size: 24, weight: .bold, design: .monospaced))
+                    .foregroundStyle(theme.text.opacity(0.7))
+            }
 
             HStack(spacing: 16) {
                 Button {
-                    engine.startGame(twoPlayer: engine.twoPlayerMode, powerUps: engine.powerUpsEnabled)
+                    if engine.endlessMode { engine.startEndless() } else { engine.startGame(twoPlayer: engine.twoPlayerMode, powerUps: engine.powerUpsEnabled) }
                 } label: {
                     Text("REMATCH")
                         .font(.system(size: 17, weight: .bold, design: .monospaced))
