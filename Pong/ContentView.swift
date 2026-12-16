@@ -5,6 +5,7 @@ struct ContentView: View {
     @StateObject private var safeArea = SafeAreaProvider()
     @State private var showNearbyDuel = false
     @State private var showThemes = false
+    @AppStorage(FeedbackSettings.key) private var soundHapticsEnabled = true
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -15,7 +16,11 @@ struct ContentView: View {
                 CourtView(engine: engine)
                     .onAppear {
                         engine.configureCourt(geo.size)
+                        engine.feedbackEnabled = soundHapticsEnabled
                         safeArea.begin()
+                    }
+                    .onChange(of: soundHapticsEnabled) { newValue in
+                        engine.feedbackEnabled = newValue
                     }
                     .onChange(of: geo.size) { newSize in engine.configureCourt(newSize) }
                     .onReceive(safeArea.$insets) { insets in
@@ -24,7 +29,8 @@ struct ContentView: View {
 
                 switch engine.phase {
                 case .menu:
-                    MenuOverlay(engine: engine, showNearbyDuel: $showNearbyDuel, showThemes: $showThemes)
+                    MenuOverlay(engine: engine, showNearbyDuel: $showNearbyDuel, showThemes: $showThemes,
+                                soundHapticsEnabled: $soundHapticsEnabled)
                 case .serving:
                     ServeOverlay(engine: engine)
                 case .gameOver:
@@ -50,6 +56,7 @@ struct ContentView: View {
 private struct CourtView: View {
     @ObservedObject var engine: GameEngine
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(paused: engine.phase != .playing)) { context in
@@ -57,12 +64,18 @@ private struct CourtView: View {
                 drawNet(ctx: &ctx, size: size)
                 drawPaddle(ctx: &ctx, x: engine.leftPaddleX, y: engine.leftPaddleY, engine: engine)
                 drawPaddle(ctx: &ctx, x: engine.rightPaddleX, y: engine.rightPaddleY, engine: engine)
+                if !reduceMotion {
+                    drawTrail(ctx: &ctx, engine: engine)
+                    drawParticles(ctx: &ctx, engine: engine, now: context.date)
+                }
                 drawBall(ctx: &ctx, engine: engine)
             }
             .onChange(of: context.date) { newDate in
                 engine.tick(now: newDate)
             }
         }
+        .onAppear { engine.visualEffectsEnabled = !reduceMotion }
+        .onChange(of: reduceMotion) { newValue in engine.visualEffectsEnabled = !newValue }
         .overlay(alignment: .top) {
             ScoreBar(engine: engine)
                 .padding(.top, 24)
@@ -115,17 +128,41 @@ private struct CourtView: View {
         let path = Path(ellipseIn: rect)
         ctx.fill(path, color: theme.ball, theme: theme)
     }
+
+    private func drawTrail(ctx: inout GraphicsContext, engine: GameEngine) {
+        let trail = engine.ballTrail
+        for (index, point) in trail.points.enumerated() {
+            let fade = trail.fade(at: index)
+            let size = engine.ballSize * CGFloat(0.3 + 0.55 * fade)
+            let rect = CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size)
+            ctx.fill(Path(ellipseIn: rect), with: .color(theme.ball.opacity(0.4 * fade)))
+        }
+    }
+
+    private func drawParticles(ctx: inout GraphicsContext, engine: GameEngine, now: Date) {
+        for particle in engine.particles.particles {
+            guard let progress = particle.progress(at: now),
+                  let position = particle.position(at: now) else { continue }
+            let size = 5 * CGFloat(1 - progress) + 1
+            let rect = CGRect(x: position.x - size / 2, y: position.y - size / 2, width: size, height: size)
+            ctx.fill(Path(ellipseIn: rect), with: .color(theme.ball.opacity(1 - progress)))
+        }
+    }
 }
 
 private struct ScoreBar: View {
     @ObservedObject var engine: GameEngine
     @Environment(\.theme) private var theme
+    @State private var flashLeft = false
+    @State private var flashRight = false
 
     var body: some View {
         HStack {
             Spacer()
             Text("\(engine.leftScore)")
                 .frame(minWidth: 60)
+                .scaleEffect(flashLeft ? 1.3 : 1)
+                .foregroundStyle(flashLeft ? theme.accent : theme.text)
             Spacer()
             Button {
                 engine.backToMenu()
@@ -137,10 +174,26 @@ private struct ScoreBar: View {
             Spacer()
             Text("\(engine.rightScore)")
                 .frame(minWidth: 60)
+                .scaleEffect(flashRight ? 1.3 : 1)
+                .foregroundStyle(flashRight ? theme.accent : theme.text)
             Spacer()
         }
         .font(.system(size: 44, weight: .bold, design: .monospaced))
         .foregroundStyle(theme.text)
+        .onChange(of: engine.leftScore) { _ in
+            flash { flashLeft = $0 }
+        }
+        .onChange(of: engine.rightScore) { _ in
+            flash { flashRight = $0 }
+        }
+    }
+
+    private func flash(set: @escaping (Bool) -> Void) {
+        withAnimation(.easeOut(duration: 0.12)) { set(true) }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            withAnimation(.easeIn(duration: 0.2)) { set(false) }
+        }
     }
 }
 
@@ -150,6 +203,7 @@ private struct MenuOverlay: View {
     @ObservedObject var engine: GameEngine
     @Binding var showNearbyDuel: Bool
     @Binding var showThemes: Bool
+    @Binding var soundHapticsEnabled: Bool
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -185,6 +239,20 @@ private struct MenuOverlay: View {
                         .frame(width: 340)
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.accent, lineWidth: 2))
                 }
+
+                HStack {
+                    Text("SOUND & HAPTICS")
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundStyle(theme.text)
+                    Spacer()
+                    Toggle("Sound & Haptics", isOn: $soundHapticsEnabled)
+                        .labelsHidden()
+                        .tint(theme.accent)
+                }
+                .padding(.vertical, 10)
+                .padding(.horizontal, 16)
+                .frame(width: 340)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.accent, lineWidth: 2))
             }
 
             Text("Drag on your half to move your paddle\nFirst to \(GameEngine.winningScore) wins\n\nPlay Nearby: hold two iPhones side by side\nand rally the ball across both screens")
