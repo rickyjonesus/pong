@@ -9,9 +9,11 @@
 /* Begin PBXBuildFile section */
 		03F3FC4E185653894578DD7D /* SafeAreaProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */; };
 		0A36EB72904C764A7DE66C92 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BA3FEB3B00C5DE37386AB640 /* Assets.xcassets */; };
+		0C30A7B2BE2BD44F72767228 /* GameFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CFEF37DDCE99B8FB95CA679 /* GameFeel.swift */; };
 		176D3A7933602AD63EC88BC2 /* AIDifficultyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */; };
 		1D35F8EE9D97AF04D1E32F6B /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98351A9DBF83A666DE8FA8B8 /* ThemeStore.swift */; };
 		30E4E222F2D956F905F32A1D /* ThemePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E13FADB383CA97433660ADB /* ThemePickerView.swift */; };
+		3B042B49ADCE392F5FCE2477 /* GameFeelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */; };
 		48E6FE46D40FEC59B469E3E4 /* PongApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */; };
 		588271AEBF8C19A5CB539FA7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7597CDED5E010EE6D01F6299 /* Theme.swift */; };
 		655127F4FFE9302A5DEA0278 /* GameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7490E332C31ACC30D8323F /* GameEngine.swift */; };
@@ -32,12 +34,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFeelTests.swift; sourceTree = "<group>"; };
 		38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIDifficultyTests.swift; sourceTree = "<group>"; };
 		3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeAreaProvider.swift; sourceTree = "<group>"; };
 		4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PongApp.swift; sourceTree = "<group>"; };
 		50B3C100EFA36024A4A9E5B8 /* PongTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PongTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		736A37DE29E2A657CBD310CC /* DuelEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuelEngine.swift; sourceTree = "<group>"; };
 		7597CDED5E010EE6D01F6299 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		8CFEF37DDCE99B8FB95CA679 /* GameFeel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFeel.swift; sourceTree = "<group>"; };
 		8F43A974C34C99878B86F318 /* NetworkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkManager.swift; sourceTree = "<group>"; };
 		98351A9DBF83A666DE8FA8B8 /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
 		9E13FADB383CA97433660ADB /* ThemePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePickerView.swift; sourceTree = "<group>"; };
@@ -54,6 +58,7 @@
 			isa = PBXGroup;
 			children = (
 				38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */,
+				0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */,
 			);
 			path = PongTests;
 			sourceTree = "<group>";
@@ -84,6 +89,7 @@
 				736A37DE29E2A657CBD310CC /* DuelEngine.swift */,
 				CF1BA06619BBD19F201C0681 /* DuelView.swift */,
 				CD7490E332C31ACC30D8323F /* GameEngine.swift */,
+				8CFEF37DDCE99B8FB95CA679 /* GameFeel.swift */,
 				CEECA1F02F021A2CDCC378BE /* Info.plist */,
 				8F43A974C34C99878B86F318 /* NetworkManager.swift */,
 				4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */,
@@ -186,6 +192,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				176D3A7933602AD63EC88BC2 /* AIDifficultyTests.swift in Sources */,
+				3B042B49ADCE392F5FCE2477 /* GameFeelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,6 +204,7 @@
 				E41AD2816499EE21BE572AAF /* DuelEngine.swift in Sources */,
 				DDDE4EB8B379F53C7DE2150F /* DuelView.swift in Sources */,
 				655127F4FFE9302A5DEA0278 /* GameEngine.swift in Sources */,
+				0C30A7B2BE2BD44F72767228 /* GameFeel.swift in Sources */,
 				DB351F8542554B012BD6632D /* NetworkManager.swift in Sources */,
 				48E6FE46D40FEC59B469E3E4 /* PongApp.swift in Sources */,
 				03F3FC4E185653894578DD7D /* SafeAreaProvider.swift in Sources */,

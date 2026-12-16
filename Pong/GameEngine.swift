@@ -202,7 +202,18 @@ final class GameEngine: ObservableObject {
     var leftPaddleTarget: CGFloat? = nil
     var rightPaddleTarget: CGFloat? = nil
 
-    private var soundEnabled = true
+    // MARK: - Game feel
+
+    let feedback = GameFeedback()
+    /// Gates sound and haptics together; driven by the menu toggle.
+    var feedbackEnabled: Bool = true {
+        didSet { feedback.enabled = feedbackEnabled }
+    }
+    /// False under Reduce Motion; driven by the court view.
+    var visualEffectsEnabled: Bool = true
+
+    @Published private(set) var ballTrail = BallTrail()
+    @Published private(set) var particles = ParticleBurst()
 
     // MARK: - Lifecycle
 
@@ -389,6 +400,8 @@ final class GameEngine: ObservableObject {
         rightPaddleY = courtSize.height / 2
         ballPos = CGPoint(x: courtSize.width / 2, y: courtSize.height / 2)
         ballVelocity = .zero
+        ballTrail.reset()
+        particles.reset()
     }
 
     func serve() {
@@ -398,6 +411,7 @@ final class GameEngine: ObservableObject {
         ballVelocity = CGVector(dx: cos(angle) * baseBallSpeed * dir,
                                  dy: sin(angle) * baseBallSpeed)
         phase = .playing
+        feedback.prepare()
         playSound(1103) // pop
     }
 
@@ -412,9 +426,10 @@ final class GameEngine: ObservableObject {
         }
         let dt = min(lastTick.map { now.timeIntervalSince($0) } ?? 1.0/60.0, 1.0/30.0)
 
+        particles.prune(now: now)
         if endlessMode { elapsedTime += dt }
         updatePaddles(dt: dt)
-        updateBall(dt: dt)
+        updateBall(dt: dt, now: now)
         if phase == .playing { updatePowerUps(dt: dt) }
         clampPaddlesToCourt()
     }
@@ -482,7 +497,7 @@ final class GameEngine: ObservableObject {
         return min(maxY, max(minY, current + clampedDelta))
     }
 
-    private func updateBall(dt: TimeInterval) {
+    private func updateBall(dt: TimeInterval, now: Date) {
         var pos = ballPos
         var vel = ballVelocity
 
@@ -495,10 +510,12 @@ final class GameEngine: ObservableObject {
         if pos.y - half < 0 {
             pos.y = half
             vel.dy = abs(vel.dy)
+            feedback.wallBounce()
             playSound(1104)
         } else if pos.y + half > courtSize.height {
             pos.y = courtSize.height - half
             vel.dy = -abs(vel.dy)
+            feedback.wallBounce()
             playSound(1104)
         }
 
@@ -518,7 +535,7 @@ final class GameEngine: ObservableObject {
             pos.x = leftPaddleX + paddleWidth / 2 + half
             vel = bounced(vel: vel, paddleY: leftPaddleY, ballY: pos.y, movingRight: true, paddleHeight: leftPaddleHeight)
             lastHitter = .left
-            playSound(1103)
+            paddleHit(at: pos, now: now)
         }
 
         // Right paddle collision
@@ -531,11 +548,14 @@ final class GameEngine: ObservableObject {
             vel = bounced(vel: vel, paddleY: rightPaddleY, ballY: pos.y, movingRight: false, paddleHeight: rightPaddleHeight)
             if endlessMode { rallyHits += 1 }
             lastHitter = .right
-            playSound(1103)
+            paddleHit(at: pos, now: now)
         }
 
         ballPos = pos
         ballVelocity = vel
+        if visualEffectsEnabled {
+            ballTrail.record(pos)
+        }
 
         // Scoring / Endless miss
         if endlessMode {
@@ -563,6 +583,14 @@ final class GameEngine: ObservableObject {
         return CGVector(dx: cos(bounceAngle) * newSpeed * dir, dy: sin(bounceAngle) * newSpeed)
     }
 
+    private func paddleHit(at pos: CGPoint, now: Date) {
+        feedback.paddleHit()
+        playSound(1103)
+        if visualEffectsEnabled {
+            particles.spawn(at: pos, now: now)
+        }
+    }
+
     private func handleEndlessGameOver() {
         playSound(1025)
         isNewBest = rallyHits > bestHits || elapsedTime > bestTime
@@ -577,12 +605,19 @@ final class GameEngine: ObservableObject {
     }
 
     private func handlePointScored(servingToRightNext: Bool) {
+        feedback.score()
         playSound(1025) // score sound
         clearPowerUps()
         servingToRight = servingToRightNext
         if leftScore >= Self.winningScore || rightScore >= Self.winningScore {
             winner = leftScore > rightScore ? "PLAYER 1" : (twoPlayerMode ? "PLAYER 2" : "COMPUTER")
             phase = .gameOver
+            // In single-player the human is the right paddle, so a left win
+            // is the computer's — no success haptic for losing.
+            let humanWon = twoPlayerMode || rightScore > leftScore
+            if humanWon {
+                feedback.matchWin()
+            }
             resetPositions()
         } else {
             resetPositions()
@@ -591,7 +626,6 @@ final class GameEngine: ObservableObject {
     }
 
     private func playSound(_ id: SystemSoundID) {
-        guard soundEnabled else { return }
-        AudioServicesPlaySystemSound(id)
+        feedback.playSound(id)
     }
 }

@@ -58,6 +58,19 @@ final class DuelEngine: ObservableObject {
     private var lastTick: Date?
     private var cancellables = Set<AnyCancellable>()
 
+    // MARK: - Game feel
+
+    let feedback = GameFeedback()
+    /// Gates sound and haptics together; driven by the shared menu toggle.
+    var feedbackEnabled: Bool = true {
+        didSet { feedback.enabled = feedbackEnabled }
+    }
+    /// False under Reduce Motion; driven by the court view.
+    var visualEffectsEnabled: Bool = true
+
+    @Published private(set) var ballTrail = BallTrail()
+    @Published private(set) var particles = ParticleBurst()
+
     var paddleX: CGFloat {
         isLeftSide ? paddleMargin + safeAreaLeading : courtSize.width - paddleMargin - safeAreaTrailing
     }
@@ -166,7 +179,10 @@ final class DuelEngine: ObservableObject {
         ballVelocity = CGVector(dx: cos(angle) * baseBallSpeed * dir, dy: sin(angle) * baseBallSpeed)
         ballPos = CGPoint(x: courtSize.width / 2, y: courtSize.height / 2)
         ballVisible = true
+        ballTrail.reset()
+        particles.reset()
         phase = .playing
+        feedback.prepare()
         playSound(1103)
     }
 
@@ -179,8 +195,9 @@ final class DuelEngine: ObservableObject {
             return
         }
         let dt = min(lastTick.map { now.timeIntervalSince($0) } ?? 1.0 / 60.0, 1.0 / 30.0)
+        particles.prune(now: now)
         updatePaddle(dt: dt)
-        updateBall(dt: dt)
+        updateBall(dt: dt, now: now)
     }
 
     private func updatePaddle(dt: TimeInterval) {
@@ -193,7 +210,7 @@ final class DuelEngine: ObservableObject {
         paddleY = min(maxY, max(minY, paddleY + delta))
     }
 
-    private func updateBall(dt: TimeInterval) {
+    private func updateBall(dt: TimeInterval, now: Date) {
         var pos = ballPos
         var vel = ballVelocity
         pos.x += vel.dx * CGFloat(dt)
@@ -204,10 +221,12 @@ final class DuelEngine: ObservableObject {
         if pos.y - half < 0 {
             pos.y = half
             vel.dy = abs(vel.dy)
+            feedback.wallBounce()
             playSound(1104)
         } else if pos.y + half > courtSize.height {
             pos.y = courtSize.height - half
             vel.dy = -abs(vel.dy)
+            feedback.wallBounce()
             playSound(1104)
         }
 
@@ -222,7 +241,11 @@ final class DuelEngine: ObservableObject {
         if movingTowardPaddle, withinPaddleX, withinPaddleY {
             pos.x = isLeftSide ? px + paddleWidth / 2 + half : px - paddleWidth / 2 - half
             vel = bounced(vel: vel, ballY: pos.y)
+            feedback.paddleHit()
             playSound(1103)
+            if visualEffectsEnabled {
+                particles.spawn(at: pos, now: now)
+            }
         }
 
         // Seam edge (touching the other phone) — hand the ball off
@@ -241,6 +264,9 @@ final class DuelEngine: ObservableObject {
 
         ballPos = pos
         ballVelocity = vel
+        if visualEffectsEnabled {
+            ballTrail.record(pos)
+        }
     }
 
     private func bounced(vel: CGVector, ballY: CGFloat) -> CGVector {
@@ -257,6 +283,7 @@ final class DuelEngine: ObservableObject {
         let speedFraction = Double(hypot(vel.dx, vel.dy) / courtSize.width)
         net.send(.ballHandoff(yFraction: yFraction, vyFraction: vyFraction, speedFraction: speedFraction))
         ballVisible = false
+        ballTrail.reset()
         phase = .waitingForBall
     }
 
@@ -269,7 +296,9 @@ final class DuelEngine: ObservableObject {
         ballPos = CGPoint(x: isLeftSide ? courtSize.width - ballSize / 2 : ballSize / 2, y: y)
         ballVelocity = CGVector(dx: vx, dy: vy)
         ballVisible = true
+        ballTrail.reset()
         phase = .playing
+        feedback.prepare()
         playSound(1103)
     }
 
@@ -277,15 +306,21 @@ final class DuelEngine: ObservableObject {
 
     private func missedPoint() {
         ballVisible = false
+        ballTrail.reset()
         opponentScore += 1
         net.send(.pointAgainstSender)
         resolveRound(iConceded: true)
     }
 
     private func resolveRound(iConceded: Bool) {
+        feedback.score()
+        playSound(1025)
         if localScore >= Self.winningScore || opponentScore >= Self.winningScore {
             winnerIsMe = localScore > opponentScore
             phase = .gameOver
+            if winnerIsMe == true {
+                feedback.matchWin()
+            }
             return
         }
         // The side that conceded the last point serves next.
@@ -304,11 +339,13 @@ final class DuelEngine: ObservableObject {
         opponentScore = 0
         winnerIsMe = nil
         ballVisible = false
+        ballTrail.reset()
+        particles.reset()
         paddleY = courtSize.height / 2
         phase = isLeftSide ? .serving : .waitingForBall
     }
 
     private func playSound(_ id: SystemSoundID) {
-        AudioServicesPlaySystemSound(id)
+        feedback.playSound(id)
     }
 }
