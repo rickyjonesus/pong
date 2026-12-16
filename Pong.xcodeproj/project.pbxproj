@@ -10,6 +10,7 @@
 		03F3FC4E185653894578DD7D /* SafeAreaProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */; };
 		0A36EB72904C764A7DE66C92 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BA3FEB3B00C5DE37386AB640 /* Assets.xcassets */; };
 		0C30A7B2BE2BD44F72767228 /* GameFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CFEF37DDCE99B8FB95CA679 /* GameFeel.swift */; };
+		176D3A7933602AD63EC88BC2 /* AIDifficultyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */; };
 		1D35F8EE9D97AF04D1E32F6B /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98351A9DBF83A666DE8FA8B8 /* ThemeStore.swift */; };
 		30E4E222F2D956F905F32A1D /* ThemePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E13FADB383CA97433660ADB /* ThemePickerView.swift */; };
 		3B042B49ADCE392F5FCE2477 /* GameFeelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */; };
@@ -34,6 +35,7 @@
 
 /* Begin PBXFileReference section */
 		0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFeelTests.swift; sourceTree = "<group>"; };
+		38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIDifficultyTests.swift; sourceTree = "<group>"; };
 		3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeAreaProvider.swift; sourceTree = "<group>"; };
 		4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PongApp.swift; sourceTree = "<group>"; };
 		50B3C100EFA36024A4A9E5B8 /* PongTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PongTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -55,6 +57,7 @@
 		4D468B5009C326DB19954E00 /* PongTests */ = {
 			isa = PBXGroup;
 			children = (
+				38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */,
 				0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */,
 			);
 			path = PongTests;
@@ -166,8 +169,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				C79B775CA04879A95BF6C24B /* PongTests */,
 				CB29957FC7A79F3B7D171819 /* Pong */,
+				C79B775CA04879A95BF6C24B /* PongTests */,
 			);
 		};
 /* End PBXProject section */
@@ -188,6 +191,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				176D3A7933602AD63EC88BC2 /* AIDifficultyTests.swift in Sources */,
 				3B042B49ADCE392F5FCE2477 /* GameFeelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -225,6 +229,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -243,6 +248,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
