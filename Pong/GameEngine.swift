@@ -10,6 +10,60 @@ enum GamePhase {
     case gameOver
 }
 
+/// How sharp the left-paddle CPU plays in 1-player mode.
+/// Purely a speed/reaction change: physics and scoring never read this.
+enum AIDifficulty: String, CaseIterable, Identifiable {
+    case easy
+    case normal
+    case hard
+
+    var id: String { rawValue }
+
+    static let storageKey = "aiDifficulty"
+
+    var label: String {
+        switch self {
+        case .easy: return "EASY"
+        case .normal: return "NORMAL"
+        case .hard: return "HARD"
+        }
+    }
+
+    /// Multiplier on `GameEngine.paddleSpeed`. Normal matches the
+    /// pre-difficulty behaviour (620 * 0.86) so existing players
+    /// feel no change unless they pick something else.
+    var speedScale: CGFloat {
+        switch self {
+        case .easy: return 0.55
+        case .normal: return 0.86
+        case .hard: return 1.0
+        }
+    }
+
+    /// Distance from target the CPU ignores. Forgives small misses on Easy.
+    var deadZone: CGFloat {
+        switch self {
+        case .easy: return 28
+        case .normal: return 10
+        case .hard: return 0
+        }
+    }
+
+    /// Hard reads the ball's flight and moves to where it will cross,
+    /// instead of chasing where it is now.
+    var predictsBall: Bool { self == .hard }
+
+    static func load(from defaults: UserDefaults = .standard) -> AIDifficulty {
+        guard let raw = defaults.string(forKey: storageKey),
+              let value = AIDifficulty(rawValue: raw) else { return .normal }
+        return value
+    }
+
+    func save(to defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: Self.storageKey)
+    }
+}
+
 final class GameEngine: ObservableObject {
 
     // MARK: - Tunables
@@ -24,6 +78,10 @@ final class GameEngine: ObservableObject {
     // MARK: - Published state
     @Published var phase: GamePhase = .menu
     @Published var twoPlayerMode: Bool = false
+    /// 1-player CPU strength. Persisted on change; ignored in 2-player mode.
+    @Published var aiDifficulty: AIDifficulty = AIDifficulty.load() {
+        didSet { aiDifficulty.save() }
+    }
 
     @Published var courtSize: CGSize = .zero
     @Published var safeAreaLeading: CGFloat = 0
@@ -133,9 +191,31 @@ final class GameEngine: ObservableObject {
                 leftPaddleY = clampMove(current: leftPaddleY, target: target, dt: dt, minY: minY, maxY: maxY)
             }
         } else {
-            let aiTarget = ballVelocity.dx < 0 ? ballPos.y : courtSize.height / 2
-            leftPaddleY = clampMove(current: leftPaddleY, target: aiTarget, dt: dt, minY: minY, maxY: maxY, speedScale: 0.86)
+            let aiTarget = aiTargetY()
+            if abs(aiTarget - leftPaddleY) > aiDifficulty.deadZone {
+                leftPaddleY = clampMove(current: leftPaddleY, target: aiTarget, dt: dt, minY: minY, maxY: maxY, speedScale: aiDifficulty.speedScale)
+            }
         }
+    }
+
+    /// Where the CPU wants to be. Chases the ball while it approaches,
+    /// drifts to centre otherwise. Hard predicts the crossing point,
+    /// folding wall bounces, instead of chasing the ball's current Y.
+    private func aiTargetY() -> CGFloat {
+        guard ballVelocity.dx < 0 else { return courtSize.height / 2 }
+        guard aiDifficulty.predictsBall, ballVelocity.dx != 0 else { return ballPos.y }
+        let time = (leftPaddleX - ballPos.x) / ballVelocity.dx
+        guard time > 0 else { return ballPos.y }
+        return Self.reflectedY(ballPos.y + ballVelocity.dy * CGFloat(time), height: courtSize.height)
+    }
+
+    /// Folds an unbounded Y into `0...height` as if it bounced off both walls.
+    static func reflectedY(_ y: CGFloat, height: CGFloat) -> CGFloat {
+        guard height > 0 else { return y }
+        let period = height * 2
+        var value = y.truncatingRemainder(dividingBy: period)
+        if value < 0 { value += period }
+        return value > height ? period - value : value
     }
 
     private func clampMove(current: CGFloat, target: CGFloat, dt: TimeInterval, minY: CGFloat, maxY: CGFloat, speedScale: CGFloat = 1.0) -> CGFloat {

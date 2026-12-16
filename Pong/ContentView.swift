@@ -165,6 +165,19 @@ private struct MenuOverlay: View {
                 } label: {
                     menuLabel("1 PLAYER  (VS CPU)")
                 }
+                VStack(spacing: 6) {
+                    Text("CPU DIFFICULTY")
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(theme.text.opacity(0.6))
+                        .kerning(2)
+                    Picker("CPU Difficulty", selection: $engine.aiDifficulty) {
+                        ForEach(AIDifficulty.allCases) { difficulty in
+                            Text(difficulty.label).tag(difficulty)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 340)
+                }
                 Button {
                     engine.startGame(twoPlayer: true)
                 } label: {
@@ -216,7 +229,7 @@ private struct ServeOverlay: View {
             Text("TAP TO SERVE")
                 .font(.system(size: 26, weight: .bold, design: .monospaced))
                 .foregroundStyle(theme.text)
-            Text(engine.twoPlayerMode ? "Player 1 (left) vs Player 2 (right)" : "You are the right paddle")
+            Text(engine.twoPlayerMode ? "Player 1 (left) vs Player 2 (right)" : "You are the right paddle  •  CPU: \(engine.aiDifficulty.label)")
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
                 .foregroundStyle(theme.text.opacity(0.6))
         }

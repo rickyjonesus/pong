@@ -9,38 +9,60 @@
 /* Begin PBXBuildFile section */
 		03F3FC4E185653894578DD7D /* SafeAreaProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */; };
 		0A36EB72904C764A7DE66C92 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BA3FEB3B00C5DE37386AB640 /* Assets.xcassets */; };
+		176D3A7933602AD63EC88BC2 /* AIDifficultyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */; };
+		1D35F8EE9D97AF04D1E32F6B /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98351A9DBF83A666DE8FA8B8 /* ThemeStore.swift */; };
+		30E4E222F2D956F905F32A1D /* ThemePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E13FADB383CA97433660ADB /* ThemePickerView.swift */; };
 		48E6FE46D40FEC59B469E3E4 /* PongApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */; };
+		588271AEBF8C19A5CB539FA7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7597CDED5E010EE6D01F6299 /* Theme.swift */; };
 		655127F4FFE9302A5DEA0278 /* GameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7490E332C31ACC30D8323F /* GameEngine.swift */; };
 		C3EBA702CC47C6AD717F3C98 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD4CB42A08DA90AD56FB3A7 /* ContentView.swift */; };
 		DB351F8542554B012BD6632D /* NetworkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F43A974C34C99878B86F318 /* NetworkManager.swift */; };
 		DDDE4EB8B379F53C7DE2150F /* DuelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF1BA06619BBD19F201C0681 /* DuelView.swift */; };
 		E41AD2816499EE21BE572AAF /* DuelEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736A37DE29E2A657CBD310CC /* DuelEngine.swift */; };
-		A1B2C3D4E5F60718293A4B61 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B51 /* Theme.swift */; };
-		A1B2C3D4E5F60718293A4B62 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B52 /* ThemeStore.swift */; };
-		A1B2C3D4E5F60718293A4B63 /* ThemePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B53 /* ThemePickerView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		54DC738612840E89DCEB2A23 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 08A9275D7EF2C68CA1D16E8A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB29957FC7A79F3B7D171819;
+			remoteInfo = Pong;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIDifficultyTests.swift; sourceTree = "<group>"; };
 		3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeAreaProvider.swift; sourceTree = "<group>"; };
 		4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PongApp.swift; sourceTree = "<group>"; };
+		50B3C100EFA36024A4A9E5B8 /* PongTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PongTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		736A37DE29E2A657CBD310CC /* DuelEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuelEngine.swift; sourceTree = "<group>"; };
+		7597CDED5E010EE6D01F6299 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		8F43A974C34C99878B86F318 /* NetworkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkManager.swift; sourceTree = "<group>"; };
+		98351A9DBF83A666DE8FA8B8 /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
+		9E13FADB383CA97433660ADB /* ThemePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePickerView.swift; sourceTree = "<group>"; };
 		BA3FEB3B00C5DE37386AB640 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CA1900BAA06129AD0C990B9C /* Pong.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pong.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CAD4CB42A08DA90AD56FB3A7 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		CD7490E332C31ACC30D8323F /* GameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEngine.swift; sourceTree = "<group>"; };
 		CEECA1F02F021A2CDCC378BE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CF1BA06619BBD19F201C0681 /* DuelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuelView.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B51 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B52 /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B53 /* ThemePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePickerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		4D468B5009C326DB19954E00 /* PongTests */ = {
+			isa = PBXGroup;
+			children = (
+				38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */,
+			);
+			path = PongTests;
+			sourceTree = "<group>";
+		};
 		67CA9F068DAD1EE58161FB6E /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				CA1900BAA06129AD0C990B9C /* Pong.app */,
+				50B3C100EFA36024A4A9E5B8 /* PongTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -49,6 +71,7 @@
 			isa = PBXGroup;
 			children = (
 				87FDFED74929776C7B7158B6 /* Pong */,
+				4D468B5009C326DB19954E00 /* PongTests */,
 				67CA9F068DAD1EE58161FB6E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -65,9 +88,9 @@
 				8F43A974C34C99878B86F318 /* NetworkManager.swift */,
 				4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */,
 				3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */,
-				A1B2C3D4E5F60718293A4B53 /* ThemePickerView.swift */,
-				A1B2C3D4E5F60718293A4B52 /* ThemeStore.swift */,
-				A1B2C3D4E5F60718293A4B51 /* Theme.swift */,
+				7597CDED5E010EE6D01F6299 /* Theme.swift */,
+				9E13FADB383CA97433660ADB /* ThemePickerView.swift */,
+				98351A9DBF83A666DE8FA8B8 /* ThemeStore.swift */,
 			);
 			path = Pong;
 			sourceTree = "<group>";
@@ -75,6 +98,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		C79B775CA04879A95BF6C24B /* PongTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 683B5DDF5DDAFD8E1810CE01 /* Build configuration list for PBXNativeTarget "PongTests" */;
+			buildPhases = (
+				2AEDA982EFB3537852686677 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F3F6EBAFD09234DC749E9D2C /* PBXTargetDependency */,
+			);
+			name = PongTests;
+			packageProductDependencies = (
+			);
+			productName = PongTests;
+			productReference = 50B3C100EFA36024A4A9E5B8 /* PongTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		CB29957FC7A79F3B7D171819 /* Pong */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = D9F782D43A7EAD7BEB87A065 /* Build configuration list for PBXNativeTarget "Pong" */;
@@ -100,7 +141,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					CB29957FC7A79F3B7D171819 = {
 						DevelopmentTeam = GP6CHHKD43;
@@ -123,6 +164,7 @@
 			projectRoot = "";
 			targets = (
 				CB29957FC7A79F3B7D171819 /* Pong */,
+				C79B775CA04879A95BF6C24B /* PongTests */,
 			);
 		};
 /* End PBXProject section */
@@ -139,6 +181,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2AEDA982EFB3537852686677 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				176D3A7933602AD63EC88BC2 /* AIDifficultyTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9CB375F59B2A33879F3B93E3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -150,15 +200,61 @@
 				DB351F8542554B012BD6632D /* NetworkManager.swift in Sources */,
 				48E6FE46D40FEC59B469E3E4 /* PongApp.swift in Sources */,
 				03F3FC4E185653894578DD7D /* SafeAreaProvider.swift in Sources */,
-				A1B2C3D4E5F60718293A4B63 /* ThemePickerView.swift in Sources */,
-				A1B2C3D4E5F60718293A4B62 /* ThemeStore.swift in Sources */,
-				A1B2C3D4E5F60718293A4B61 /* Theme.swift in Sources */,
+				588271AEBF8C19A5CB539FA7 /* Theme.swift in Sources */,
+				30E4E222F2D956F905F32A1D /* ThemePickerView.swift in Sources */,
+				1D35F8EE9D97AF04D1E32F6B /* ThemeStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		F3F6EBAFD09234DC749E9D2C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB29957FC7A79F3B7D171819 /* Pong */;
+			targetProxy = 54DC738612840E89DCEB2A23 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		2613D34FDCAFF2475D250072 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.white-oak-ai.pong.tests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pong.app/Pong";
+			};
+			name = Release;
+		};
+		40D2E666257E2F7CC855C30C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.white-oak-ai.pong.tests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pong.app/Pong";
+			};
+			name = Debug;
+		};
 		8C2C02C997E2E991935BF019 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -332,6 +428,15 @@
 			buildConfigurations = (
 				8C2C02C997E2E991935BF019 /* Debug */,
 				FD4EA8D74BAF91BD5C64AA29 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		683B5DDF5DDAFD8E1810CE01 /* Build configuration list for PBXNativeTarget "PongTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				40D2E666257E2F7CC855C30C /* Debug */,
+				2613D34FDCAFF2475D250072 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
