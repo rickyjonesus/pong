@@ -24,6 +24,14 @@ final class GameEngine: ObservableObject {
     // MARK: - Published state
     @Published var phase: GamePhase = .menu
     @Published var twoPlayerMode: Bool = false
+    @Published var endlessMode: Bool = false
+
+    // Endless Rally state
+    @Published var rallyHits: Int = 0
+    @Published var elapsedTime: TimeInterval = 0
+    @Published var isNewBest: Bool = false
+    @Published private(set) var bestHits: Int = UserDefaults.standard.integer(forKey: "endlessBestHits")
+    @Published private(set) var bestTime: TimeInterval = UserDefaults.standard.double(forKey: "endlessBestTime")
 
     @Published var courtSize: CGSize = .zero
     @Published var safeAreaLeading: CGFloat = 0
@@ -72,6 +80,7 @@ final class GameEngine: ObservableObject {
     }
 
     func startGame(twoPlayer: Bool) {
+        endlessMode = false
         twoPlayerMode = twoPlayer
         leftScore = 0
         rightScore = 0
@@ -79,6 +88,25 @@ final class GameEngine: ObservableObject {
         resetPositions()
         servingToRight = Bool.random()
         phase = .serving
+    }
+
+    func startEndless() {
+        endlessMode = true
+        twoPlayerMode = false
+        leftScore = 0
+        rightScore = 0
+        winner = nil
+        rallyHits = 0
+        elapsedTime = 0
+        isNewBest = false
+        resetPositions()
+        servingToRight = true
+        phase = .serving
+    }
+
+    static func formattedTime(_ time: TimeInterval) -> String {
+        let totalTenths = Int(time * 10)
+        return String(format: "%d:%02d.%d", totalTenths / 600, (totalTenths / 10) % 60, totalTenths % 10)
     }
 
     func backToMenu() {
@@ -113,6 +141,7 @@ final class GameEngine: ObservableObject {
         }
         let dt = min(lastTick.map { now.timeIntervalSince($0) } ?? 1.0/60.0, 1.0/30.0)
 
+        if endlessMode { elapsedTime += dt }
         updatePaddles(dt: dt)
         updateBall(dt: dt)
     }
@@ -127,8 +156,10 @@ final class GameEngine: ObservableObject {
             rightPaddleY = clampMove(current: rightPaddleY, target: target, dt: dt, minY: minY, maxY: maxY)
         }
 
-        // Left paddle: AI unless two-player mode
-        if twoPlayerMode {
+        // Left paddle: none in Endless (wall instead); AI unless two-player mode
+        if endlessMode {
+            // no left paddle to move
+        } else if twoPlayerMode {
             if let target = leftPaddleTarget {
                 leftPaddleY = clampMove(current: leftPaddleY, target: target, dt: dt, minY: minY, maxY: maxY)
             }
@@ -165,8 +196,15 @@ final class GameEngine: ObservableObject {
             playSound(1104)
         }
 
+        // Endless: left edge is a wall
+        if endlessMode, vel.dx < 0, pos.x - half <= 0 {
+            pos.x = half
+            vel.dx = abs(vel.dx)
+            playSound(1104)
+        }
+
         // Left paddle collision
-        if vel.dx < 0,
+        if !endlessMode, vel.dx < 0,
            pos.x - half <= leftPaddleX + paddleWidth / 2,
            pos.x - half >= leftPaddleX - paddleWidth / 2,
            pos.y >= leftPaddleY - paddleHeight / 2 - half,
@@ -184,13 +222,20 @@ final class GameEngine: ObservableObject {
            pos.y <= rightPaddleY + paddleHeight / 2 + half {
             pos.x = rightPaddleX - paddleWidth / 2 - half
             vel = bounced(vel: vel, paddleY: rightPaddleY, ballY: pos.y, movingRight: false)
+            if endlessMode { rallyHits += 1 }
             playSound(1103)
         }
 
         ballPos = pos
         ballVelocity = vel
 
-        // Scoring
+        // Scoring / Endless miss
+        if endlessMode {
+            if pos.x > courtSize.width + ballSize {
+                handleEndlessGameOver()
+            }
+            return
+        }
         if pos.x < -ballSize {
             rightScore += 1
             handlePointScored(servingToRightNext: false)
@@ -208,6 +253,19 @@ final class GameEngine: ObservableObject {
         let newSpeed = min(maxBallSpeed, currentSpeed * 1.06)
         let dir: CGFloat = movingRight ? 1 : -1
         return CGVector(dx: cos(bounceAngle) * newSpeed * dir, dy: sin(bounceAngle) * newSpeed)
+    }
+
+    private func handleEndlessGameOver() {
+        playSound(1025)
+        isNewBest = rallyHits > bestHits || elapsedTime > bestTime
+        if isNewBest {
+            bestHits = max(bestHits, rallyHits)
+            bestTime = max(bestTime, elapsedTime)
+            UserDefaults.standard.set(bestHits, forKey: "endlessBestHits")
+            UserDefaults.standard.set(bestTime, forKey: "endlessBestTime")
+        }
+        phase = .gameOver
+        resetPositions()
     }
 
     private func handlePointScored(servingToRightNext: Bool) {
