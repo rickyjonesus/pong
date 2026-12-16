@@ -146,7 +146,7 @@ private struct ScoreBar: View {
                     ForEach(engine.activeEffects) { effect in
                         HStack(spacing: 4) {
                             Image(systemName: effect.kind.symbolName)
-                            Text("\(effect.kind.label) \(Int(ceil(effect.remaining)))s")
+                            Text("\(chipLabel(effect)) \(Int(ceil(effect.remaining)))s")
                         }
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
                         .foregroundStyle(theme.background)
@@ -157,6 +157,13 @@ private struct ScoreBar: View {
                 }
             }
         }
+    }
+
+    private func chipLabel(_ effect: ActivePowerUpEffect) -> String {
+        // Shrink Foe names the paddle that shrank; the rest name who earned it.
+        let side = effect.kind == .shrinkFoe ? effect.affectedSide : effect.beneficiary
+        let player = side == .left ? (engine.twoPlayerMode ? "P1" : "CPU") : (engine.twoPlayerMode ? "P2" : "YOU")
+        return "\(player) \(effect.kind.label)"
     }
 
     private var scoreRow: some View {

@@ -249,20 +249,29 @@ final class GameEngine: ObservableObject {
     private func spawnPickup() {
         guard courtSize.width > 0, courtSize.height > 0 else { return }
         let kind = PowerUpKind.allCases.randomElement() ?? .bigPaddle
-        let x = CGFloat.random(in: courtSize.width * 0.28...courtSize.width * 0.72)
-        let y = CGFloat.random(in: courtSize.height * 0.18...courtSize.height * 0.82)
-        activePickup = PowerUpPickup(kind: kind, position: CGPoint(x: x, y: y))
+        // Keep the pickup off the ball so it is seen before it can be collected.
+        var position = CGPoint(x: courtSize.width / 2, y: courtSize.height / 2)
+        for _ in 0..<10 {
+            position = CGPoint(x: CGFloat.random(in: courtSize.width * 0.28...courtSize.width * 0.72),
+                               y: CGFloat.random(in: courtSize.height * 0.18...courtSize.height * 0.82))
+            let dx = position.x - ballPos.x, dy = position.y - ballPos.y
+            if sqrt(dx * dx + dy * dy) > Self.pickupRadius + ballSize / 2 + 8 { break }
+        }
+        activePickup = PowerUpPickup(kind: kind, position: position)
         pickupSpawnTimer = 0
     }
 
     private func collectPickup(_ pickup: PowerUpPickup) {
         let beneficiary = lastHitter ?? (ballVelocity.dx >= 0 ? PlayerSide.left : .right)
-        // Same-type replaces: drop any existing effect of this kind first.
-        let hadSlow = activeEffects.contains { $0.kind == .slowBall }
-        activeEffects.removeAll { $0.kind == pickup.kind }
-        if pickup.kind == .slowBall, hadSlow, slowBallActive {
-            // Refresh only; don't scale speed twice.
+        // Same-type replaces only the same target: Big Paddle/Shrink Foe are
+        // per-side, so one player's pickup never cancels the opponent's.
+        let newAffected: PlayerSide?
+        switch pickup.kind {
+        case .bigPaddle: newAffected = beneficiary
+        case .shrinkFoe: newAffected = beneficiary.opponent
+        case .slowBall: newAffected = nil
         }
+        activeEffects.removeAll { $0.kind == pickup.kind && $0.affectedSide == newAffected }
 
         switch pickup.kind {
         case .bigPaddle:
@@ -316,6 +325,16 @@ final class GameEngine: ObservableObject {
         updatePaddles(dt: dt)
         updateBall(dt: dt)
         if phase == .playing { updatePowerUps(dt: dt) }
+        clampPaddlesToCourt()
+    }
+
+    /// Keeps both paddles fully on court even when an effect changes a
+    /// paddle's height mid-rally (growth at the edge, shrink expiry, clear).
+    private func clampPaddlesToCourt() {
+        let leftHalf = leftPaddleHeight / 2
+        leftPaddleY = min(courtSize.height - leftHalf, max(leftHalf, leftPaddleY))
+        let rightHalf = rightPaddleHeight / 2
+        rightPaddleY = min(courtSize.height - rightHalf, max(rightHalf, rightPaddleY))
     }
 
     private func updatePaddles(dt: TimeInterval) {
