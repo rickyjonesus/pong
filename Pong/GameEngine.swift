@@ -65,6 +65,60 @@ enum AIDifficulty: String, CaseIterable, Identifiable {
     }
 }
 
+enum PlayerSide: Equatable {
+    case left, right
+    var opponent: PlayerSide { self == .left ? .right : .left }
+}
+
+enum PowerUpKind: CaseIterable, Equatable {
+    case bigPaddle, slowBall, shrinkFoe
+
+    var duration: TimeInterval {
+        switch self {
+        case .bigPaddle: return 10
+        case .slowBall: return 6
+        case .shrinkFoe: return 10
+        }
+    }
+    var label: String {
+        switch self {
+        case .bigPaddle: return "BIG PADDLE"
+        case .slowBall: return "SLOW BALL"
+        case .shrinkFoe: return "SHRINK FOE"
+        }
+    }
+    var symbolName: String {
+        switch self {
+        case .bigPaddle: return "arrow.up.and.down"
+        case .slowBall: return "tortoise.fill"
+        case .shrinkFoe: return "arrow.down.to.line"
+        }
+    }
+    var glyph: String {
+        switch self {
+        case .bigPaddle: return "↕"
+        case .slowBall: return "◔"
+        case .shrinkFoe: return "↓"
+        }
+    }
+}
+
+struct PowerUpPickup: Equatable {
+    let kind: PowerUpKind
+    var position: CGPoint
+    var age: TimeInterval = 0
+}
+
+struct ActivePowerUpEffect: Equatable, Identifiable {
+    let kind: PowerUpKind
+    /// Paddle this effect changes; `nil` for the global Slow Ball effect.
+    let affectedSide: PlayerSide?
+    /// Who earned the effect (for labels).
+    let beneficiary: PlayerSide
+    var remaining: TimeInterval
+    var id: String { "\(kind)-\(String(describing: affectedSide))" }
+}
+
 final class GameEngine: ObservableObject {
 
     // MARK: - Tunables
@@ -82,6 +136,35 @@ final class GameEngine: ObservableObject {
     /// 1-player CPU strength. Persisted on change; ignored in 2-player mode.
     @Published var aiDifficulty: AIDifficulty = AIDifficulty.load() {
         didSet { aiDifficulty.save() }
+    }
+    @Published var powerUpsEnabled: Bool = false
+
+    // MARK: - Power-ups
+    static let pickupRadius: CGFloat = 22
+    static let pickupLifetime: TimeInterval = 6
+    @Published var activePickup: PowerUpPickup? = nil
+    @Published var activeEffects: [ActivePowerUpEffect] = []
+    /// Brief label shown right after a pickup is collected.
+    @Published var lastCollectedLabel: String? = nil
+    private var pickupSpawnTimer: TimeInterval = 0
+    private var nextPickupDelay: TimeInterval = TimeInterval.random(in: 8...12)
+    private var lastLabelTimer: TimeInterval = 0
+    private var lastHitter: PlayerSide? = nil
+    private var slowBallActive: Bool = false
+
+    var leftPaddleHeight: CGFloat { effectivePaddleHeight(for: .left) }
+    var rightPaddleHeight: CGFloat { effectivePaddleHeight(for: .right) }
+
+    func effectivePaddleHeight(for side: PlayerSide) -> CGFloat {
+        var height = paddleHeight
+        for effect in activeEffects where effect.affectedSide == side {
+            switch effect.kind {
+            case .bigPaddle: height *= 1.4
+            case .shrinkFoe: height *= 0.7
+            case .slowBall: break
+            }
+        }
+        return height
     }
 
     @Published var courtSize: CGSize = .zero
@@ -130,18 +213,144 @@ final class GameEngine: ObservableObject {
         safeAreaTrailing = trailing
     }
 
-    func startGame(twoPlayer: Bool) {
+    func startGame(twoPlayer: Bool, powerUps: Bool = false) {
         twoPlayerMode = twoPlayer
+        powerUpsEnabled = powerUps
         leftScore = 0
         rightScore = 0
         winner = nil
+        clearPowerUps()
         resetPositions()
         servingToRight = Bool.random()
         phase = .serving
     }
 
     func backToMenu() {
+        clearPowerUps()
         phase = .menu
+    }
+
+    /// Removes every pickup/effect; restores ball speed if Slow Ball was active.
+    func clearPowerUps() {
+        if slowBallActive {
+            ballVelocity.dx /= 0.7
+            ballVelocity.dy /= 0.7
+            slowBallActive = false
+        }
+        activePickup = nil
+        activeEffects = []
+        lastCollectedLabel = nil
+        lastLabelTimer = 0
+        lastHitter = nil
+        pickupSpawnTimer = 0
+        nextPickupDelay = TimeInterval.random(in: 8...12)
+    }
+
+    // MARK: - Power-up mechanics
+
+    private func updatePowerUps(dt: TimeInterval) {
+        guard powerUpsEnabled else { return }
+
+        // Expire effects.
+        var expiredSlow = false
+        activeEffects = activeEffects.compactMap { effect in
+            var e = effect
+            e.remaining -= dt
+            if e.remaining <= 0 {
+                if e.kind == .slowBall { expiredSlow = true }
+                return nil
+            }
+            return e
+        }
+        if expiredSlow, slowBallActive {
+            ballVelocity.dx /= 0.7
+            ballVelocity.dy /= 0.7
+            slowBallActive = false
+        }
+
+        // Brief collected label.
+        if lastCollectedLabel != nil {
+            lastLabelTimer += dt
+            if lastLabelTimer > 1.6 {
+                lastCollectedLabel = nil
+                lastLabelTimer = 0
+            }
+        }
+
+        // Spawn / expire pickup.
+        if var pickup = activePickup {
+            pickup.age += dt
+            if pickup.age >= Self.pickupLifetime {
+                activePickup = nil
+                pickupSpawnTimer = 0
+                nextPickupDelay = TimeInterval.random(in: 8...12)
+            } else {
+                activePickup = pickup
+            }
+        } else {
+            pickupSpawnTimer += dt
+            if pickupSpawnTimer >= nextPickupDelay {
+                spawnPickup()
+            }
+        }
+
+        // Ball-through-pickup collection.
+        if let pickup = activePickup {
+            let dx = ballPos.x - pickup.position.x
+            let dy = ballPos.y - pickup.position.y
+            let dist = sqrt(dx * dx + dy * dy)
+            if dist <= Self.pickupRadius + ballSize / 2 {
+                collectPickup(pickup)
+            }
+        }
+    }
+
+    private func spawnPickup() {
+        guard courtSize.width > 0, courtSize.height > 0 else { return }
+        let kind = PowerUpKind.allCases.randomElement() ?? .bigPaddle
+        // Keep the pickup off the ball so it is seen before it can be collected.
+        var position = CGPoint(x: courtSize.width / 2, y: courtSize.height / 2)
+        for _ in 0..<10 {
+            position = CGPoint(x: CGFloat.random(in: courtSize.width * 0.28...courtSize.width * 0.72),
+                               y: CGFloat.random(in: courtSize.height * 0.18...courtSize.height * 0.82))
+            let dx = position.x - ballPos.x, dy = position.y - ballPos.y
+            if sqrt(dx * dx + dy * dy) > Self.pickupRadius + ballSize / 2 + 8 { break }
+        }
+        activePickup = PowerUpPickup(kind: kind, position: position)
+        pickupSpawnTimer = 0
+    }
+
+    private func collectPickup(_ pickup: PowerUpPickup) {
+        let beneficiary = lastHitter ?? (ballVelocity.dx >= 0 ? PlayerSide.left : .right)
+        // Same-type replaces only the same target: Big Paddle/Shrink Foe are
+        // per-side, so one player's pickup never cancels the opponent's.
+        let newAffected: PlayerSide?
+        switch pickup.kind {
+        case .bigPaddle: newAffected = beneficiary
+        case .shrinkFoe: newAffected = beneficiary.opponent
+        case .slowBall: newAffected = nil
+        }
+        activeEffects.removeAll { $0.kind == pickup.kind && $0.affectedSide == newAffected }
+
+        switch pickup.kind {
+        case .bigPaddle:
+            activeEffects.append(ActivePowerUpEffect(kind: .bigPaddle, affectedSide: beneficiary, beneficiary: beneficiary, remaining: pickup.kind.duration))
+        case .shrinkFoe:
+            activeEffects.append(ActivePowerUpEffect(kind: .shrinkFoe, affectedSide: beneficiary.opponent, beneficiary: beneficiary, remaining: pickup.kind.duration))
+        case .slowBall:
+            activeEffects.append(ActivePowerUpEffect(kind: .slowBall, affectedSide: nil, beneficiary: beneficiary, remaining: pickup.kind.duration))
+            if !slowBallActive {
+                ballVelocity.dx *= 0.7
+                ballVelocity.dy *= 0.7
+                slowBallActive = true
+            }
+        }
+        lastCollectedLabel = pickup.kind.label
+        lastLabelTimer = 0
+        activePickup = nil
+        pickupSpawnTimer = 0
+        nextPickupDelay = TimeInterval.random(in: 8...12)
+        playSound(1105)
     }
 
     private func resetPositions() {
@@ -174,27 +383,37 @@ final class GameEngine: ObservableObject {
 
         updatePaddles(dt: dt)
         updateBall(dt: dt)
+        if phase == .playing { updatePowerUps(dt: dt) }
+        clampPaddlesToCourt()
+    }
+
+    /// Keeps both paddles fully on court even when an effect changes a
+    /// paddle's height mid-rally (growth at the edge, shrink expiry, clear).
+    private func clampPaddlesToCourt() {
+        let leftHalf = leftPaddleHeight / 2
+        leftPaddleY = min(courtSize.height - leftHalf, max(leftHalf, leftPaddleY))
+        let rightHalf = rightPaddleHeight / 2
+        rightPaddleY = min(courtSize.height - rightHalf, max(rightHalf, rightPaddleY))
     }
 
     private func updatePaddles(dt: TimeInterval) {
-        let half = paddleHeight / 2
-        let minY = half
-        let maxY = courtSize.height - half
-
         // Right paddle: player-controlled always
         if let target = rightPaddleTarget {
-            rightPaddleY = clampMove(current: rightPaddleY, target: target, dt: dt, minY: minY, maxY: maxY)
+            let half = rightPaddleHeight / 2
+            rightPaddleY = clampMove(current: rightPaddleY, target: target, dt: dt, minY: half, maxY: courtSize.height - half)
         }
 
         // Left paddle: AI unless two-player mode
         if twoPlayerMode {
             if let target = leftPaddleTarget {
-                leftPaddleY = clampMove(current: leftPaddleY, target: target, dt: dt, minY: minY, maxY: maxY)
+                let half = leftPaddleHeight / 2
+                leftPaddleY = clampMove(current: leftPaddleY, target: target, dt: dt, minY: half, maxY: courtSize.height - half)
             }
         } else {
             let aiTarget = aiTargetY()
             if abs(aiTarget - leftPaddleY) > aiDifficulty.deadZone {
-                leftPaddleY = clampMove(current: leftPaddleY, target: aiTarget, dt: dt, minY: minY, maxY: maxY, speedScale: aiDifficulty.speedScale)
+                let half = leftPaddleHeight / 2
+                leftPaddleY = clampMove(current: leftPaddleY, target: aiTarget, dt: dt, minY: half, maxY: courtSize.height - half, speedScale: aiDifficulty.speedScale)
             }
         }
     }
@@ -253,10 +472,11 @@ final class GameEngine: ObservableObject {
         if vel.dx < 0,
            pos.x - half <= leftPaddleX + paddleWidth / 2,
            pos.x - half >= leftPaddleX - paddleWidth / 2,
-           pos.y >= leftPaddleY - paddleHeight / 2 - half,
-           pos.y <= leftPaddleY + paddleHeight / 2 + half {
+           pos.y >= leftPaddleY - leftPaddleHeight / 2 - half,
+           pos.y <= leftPaddleY + leftPaddleHeight / 2 + half {
             pos.x = leftPaddleX + paddleWidth / 2 + half
-            vel = bounced(vel: vel, paddleY: leftPaddleY, ballY: pos.y, movingRight: true)
+            vel = bounced(vel: vel, paddleY: leftPaddleY, ballY: pos.y, movingRight: true, paddleHeight: leftPaddleHeight)
+            lastHitter = .left
             playSound(1103)
         }
 
@@ -264,10 +484,11 @@ final class GameEngine: ObservableObject {
         if vel.dx > 0,
            pos.x + half >= rightPaddleX - paddleWidth / 2,
            pos.x + half <= rightPaddleX + paddleWidth / 2,
-           pos.y >= rightPaddleY - paddleHeight / 2 - half,
-           pos.y <= rightPaddleY + paddleHeight / 2 + half {
+           pos.y >= rightPaddleY - rightPaddleHeight / 2 - half,
+           pos.y <= rightPaddleY + rightPaddleHeight / 2 + half {
             pos.x = rightPaddleX - paddleWidth / 2 - half
-            vel = bounced(vel: vel, paddleY: rightPaddleY, ballY: pos.y, movingRight: false)
+            vel = bounced(vel: vel, paddleY: rightPaddleY, ballY: pos.y, movingRight: false, paddleHeight: rightPaddleHeight)
+            lastHitter = .right
             playSound(1103)
         }
 
@@ -284,7 +505,7 @@ final class GameEngine: ObservableObject {
         }
     }
 
-    private func bounced(vel: CGVector, paddleY: CGFloat, ballY: CGFloat, movingRight: Bool) -> CGVector {
+    private func bounced(vel: CGVector, paddleY: CGFloat, ballY: CGFloat, movingRight: Bool, paddleHeight: CGFloat) -> CGVector {
         let relative = (ballY - paddleY) / (paddleHeight / 2) // -1...1
         let clampedRel = max(-1, min(1, relative))
         let bounceAngle = clampedRel * (.pi / 3) // up to 60 degrees
@@ -296,6 +517,7 @@ final class GameEngine: ObservableObject {
 
     private func handlePointScored(servingToRightNext: Bool) {
         playSound(1025) // score sound
+        clearPowerUps()
         servingToRight = servingToRightNext
         if leftScore >= Self.winningScore || rightScore >= Self.winningScore {
             winner = leftScore > rightScore ? "PLAYER 1" : (twoPlayerMode ? "PLAYER 2" : "COMPUTER")
