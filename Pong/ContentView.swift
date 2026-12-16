@@ -58,10 +58,12 @@ private struct CourtView: View {
                     drawWall(ctx: &ctx, size: size)
                 } else {
                     drawNet(ctx: &ctx, size: size)
-                    drawPaddle(ctx: &ctx, x: engine.leftPaddleX, y: engine.leftPaddleY, engine: engine)
+                    if let pickup = engine.activePickup { drawPickup(ctx: &ctx, pickup: pickup) }
+                    drawPaddle(ctx: &ctx, x: engine.leftPaddleX, y: engine.leftPaddleY, height: engine.leftPaddleHeight, engine: engine)
                 }
-                drawPaddle(ctx: &ctx, x: engine.rightPaddleX, y: engine.rightPaddleY, engine: engine)
+                drawPaddle(ctx: &ctx, x: engine.rightPaddleX, y: engine.rightPaddleY, height: engine.rightPaddleHeight, engine: engine)
                 drawBall(ctx: &ctx, engine: engine)
+                if let label = engine.lastCollectedLabel { drawCollectedLabel(ctx: &ctx, text: label, size: size) }
             }
             .onChange(of: context.date) { newDate in
                 engine.tick(now: newDate)
@@ -115,9 +117,24 @@ private struct CourtView: View {
         ctx.fill(path, with: .color(theme.net))
     }
 
-    private func drawPaddle(ctx: inout GraphicsContext, x: CGFloat, y: CGFloat, engine: GameEngine) {
-        let rect = CGRect(x: x - engine.paddleWidth / 2, y: y - engine.paddleHeight / 2,
-                           width: engine.paddleWidth, height: engine.paddleHeight)
+    private func drawPickup(ctx: inout GraphicsContext, pickup: PowerUpPickup) {
+        let r = GameEngine.pickupRadius
+        let rect = CGRect(x: pickup.position.x - r, y: pickup.position.y - r, width: r * 2, height: r * 2)
+        let circle = Path(ellipseIn: rect)
+        ctx.fill(circle, color: theme.accent.opacity(0.25), theme: theme)
+        ctx.stroke(circle, with: .color(theme.accent), lineWidth: 2)
+        ctx.draw(Text(pickup.kind.glyph).font(.system(size: 22, weight: .bold)).foregroundColor(theme.accent),
+                 at: pickup.position, anchor: .center)
+    }
+
+    private func drawCollectedLabel(ctx: inout GraphicsContext, text: String, size: CGSize) {
+        ctx.draw(Text(text).font(.system(size: 20, weight: .heavy, design: .monospaced)).foregroundColor(theme.accent),
+                 at: CGPoint(x: size.width / 2, y: size.height * 0.32), anchor: .center)
+    }
+
+    private func drawPaddle(ctx: inout GraphicsContext, x: CGFloat, y: CGFloat, height: CGFloat, engine: GameEngine) {
+        let rect = CGRect(x: x - engine.paddleWidth / 2, y: y - height / 2,
+                           width: engine.paddleWidth, height: height)
         let path = Path(roundedRect: rect, cornerRadius: 3)
         ctx.fill(path, color: theme.paddle, theme: theme)
     }
@@ -135,6 +152,34 @@ private struct ScoreBar: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
+        VStack(spacing: 6) {
+            scoreRow
+            if engine.powerUpsEnabled && !engine.activeEffects.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(engine.activeEffects) { effect in
+                        HStack(spacing: 4) {
+                            Image(systemName: effect.kind.symbolName)
+                            Text("\(chipLabel(effect)) \(Int(ceil(effect.remaining)))s")
+                        }
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(theme.background)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(theme.accent)
+                        .clipShape(Capsule())
+                    }
+                }
+            }
+        }
+    }
+
+    private func chipLabel(_ effect: ActivePowerUpEffect) -> String {
+        // Shrink Foe names the paddle that shrank; the rest name who earned it.
+        let side = effect.kind == .shrinkFoe ? effect.affectedSide : effect.beneficiary
+        let player = side == .left ? (engine.twoPlayerMode ? "P1" : "CPU") : (engine.twoPlayerMode ? "P2" : "YOU")
+        return "\(player) \(effect.kind.label)"
+    }
+
+    private var scoreRow: some View {
         HStack {
             Spacer()
             if engine.endlessMode {
@@ -182,17 +227,33 @@ private struct MenuOverlay: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 20) {
             Text("PONG")
                 .font(.system(size: 72, weight: .heavy, design: .monospaced))
                 .foregroundStyle(theme.text)
                 .kerning(8)
 
-            VStack(spacing: 16) {
-                Button {
-                    engine.startGame(twoPlayer: false)
-                } label: {
-                    menuLabel("1 PLAYER  (VS CPU)")
+            VStack(spacing: 14) {
+                // Difficulty is grouped with the 1-player button it affects.
+                VStack(spacing: 8) {
+                    Button {
+                        engine.startGame(twoPlayer: false)
+                    } label: {
+                        menuLabel("1 PLAYER  (VS CPU)")
+                    }
+                    VStack(spacing: 4) {
+                        Text("CPU DIFFICULTY")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(theme.text.opacity(0.6))
+                            .kerning(2)
+                        Picker("CPU Difficulty", selection: $engine.aiDifficulty) {
+                            ForEach(AIDifficulty.allCases) { difficulty in
+                                Text(difficulty.label).tag(difficulty)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 340)
+                    }
                 }
                 Button {
                     engine.startGame(twoPlayer: true)
@@ -203,6 +264,16 @@ private struct MenuOverlay: View {
                     engine.startEndless()
                 } label: {
                     menuLabel("ENDLESS RALLY")
+                }
+                Button {
+                    engine.startGame(twoPlayer: false, powerUps: true)
+                } label: {
+                    menuLabel("1 PLAYER — POWER-UPS")
+                }
+                Button {
+                    engine.startGame(twoPlayer: true, powerUps: true)
+                } label: {
+                    menuLabel("2 PLAYER — POWER-UPS")
                 }
                 Button {
                     showNearbyDuel = true
@@ -252,7 +323,7 @@ private struct ServeOverlay: View {
             Text("TAP TO SERVE")
                 .font(.system(size: 26, weight: .bold, design: .monospaced))
                 .foregroundStyle(theme.text)
-            Text(engine.endlessMode ? "Keep the rally alive — one miss ends it" : (engine.twoPlayerMode ? "Player 1 (left) vs Player 2 (right)" : "You are the right paddle"))
+            Text(engine.endlessMode ? "Keep the rally alive — one miss ends it" : (engine.twoPlayerMode ? "Player 1 (left) vs Player 2 (right)" : "You are the right paddle  •  CPU: \(engine.aiDifficulty.label)"))
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
                 .foregroundStyle(theme.text.opacity(0.6))
         }
@@ -297,7 +368,7 @@ private struct GameOverOverlay: View {
 
             HStack(spacing: 16) {
                 Button {
-                    if engine.endlessMode { engine.startEndless() } else { engine.startGame(twoPlayer: engine.twoPlayerMode) }
+                    if engine.endlessMode { engine.startEndless() } else { engine.startGame(twoPlayer: engine.twoPlayerMode, powerUps: engine.powerUpsEnabled) }
                 } label: {
                     Text("REMATCH")
                         .font(.system(size: 17, weight: .bold, design: .monospaced))

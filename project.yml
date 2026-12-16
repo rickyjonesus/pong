@@ -42,3 +42,18 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         DEVELOPMENT_TEAM: "GP6CHHKD43"
         CODE_SIGN_STYLE: Automatic
+  PongTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: PongTests
+    dependencies:
+      - target: Pong
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.white-oak-ai.pong.tests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Pong.app/Pong"
