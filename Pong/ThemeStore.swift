@@ -23,7 +23,7 @@ final class ThemeStore: ObservableObject {
         selectedID = defaults.string(forKey: selectedKey) ?? Theme.classic.id
         purchasedIDs = Set(defaults.stringArray(forKey: cacheKey) ?? [])
         updatesTask = Task { [weak self] in
-            for await result in Transaction.updates {
+            for await result in StoreKit.Transaction.updates {
                 await self?.handle(result)
             }
         }
@@ -105,7 +105,7 @@ final class ThemeStore: ObservableObject {
 
     func refreshEntitlements() async {
         var owned = Set<String>()
-        for await result in Transaction.currentEntitlements {
+        for await result in StoreKit.Transaction.currentEntitlements {
             if case .verified(let transaction) = result, transaction.revocationDate == nil {
                 owned.insert(transaction.productID)
             }
@@ -113,7 +113,7 @@ final class ThemeStore: ObservableObject {
         setPurchased(owned)
     }
 
-    private func handle(_ result: VerificationResult<Transaction>) async {
+    private func handle(_ result: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let transaction) = result else {
             message = "Couldn't verify that purchase."
             return
