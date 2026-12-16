@@ -245,7 +245,10 @@ final class GameEngine: ObservableObject {
         if leftScore >= Self.winningScore || rightScore >= Self.winningScore {
             winner = leftScore > rightScore ? "PLAYER 1" : (twoPlayerMode ? "PLAYER 2" : "COMPUTER")
             phase = .gameOver
-            if winner != "COMPUTER" {
+            // In single-player the human is the right paddle, so a left win
+            // is the computer's — no success haptic for losing.
+            let humanWon = twoPlayerMode || rightScore > leftScore
+            if humanWon {
                 feedback.matchWin()
             }
             resetPositions()
