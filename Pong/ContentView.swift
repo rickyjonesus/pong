@@ -153,30 +153,33 @@ private struct MenuOverlay: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 20) {
             Text("PONG")
                 .font(.system(size: 72, weight: .heavy, design: .monospaced))
                 .foregroundStyle(theme.text)
                 .kerning(8)
 
-            VStack(spacing: 16) {
-                Button {
-                    engine.startGame(twoPlayer: false)
-                } label: {
-                    menuLabel("1 PLAYER  (VS CPU)")
-                }
-                VStack(spacing: 6) {
-                    Text("CPU DIFFICULTY")
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .foregroundStyle(theme.text.opacity(0.6))
-                        .kerning(2)
-                    Picker("CPU Difficulty", selection: $engine.aiDifficulty) {
-                        ForEach(AIDifficulty.allCases) { difficulty in
-                            Text(difficulty.label).tag(difficulty)
-                        }
+            VStack(spacing: 14) {
+                // Difficulty is grouped with the 1-player button it affects.
+                VStack(spacing: 8) {
+                    Button {
+                        engine.startGame(twoPlayer: false)
+                    } label: {
+                        menuLabel("1 PLAYER  (VS CPU)")
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 340)
+                    VStack(spacing: 4) {
+                        Text("CPU DIFFICULTY")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(theme.text.opacity(0.6))
+                            .kerning(2)
+                        Picker("CPU Difficulty", selection: $engine.aiDifficulty) {
+                            ForEach(AIDifficulty.allCases) { difficulty in
+                                Text(difficulty.label).tag(difficulty)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 340)
+                    }
                 }
                 Button {
                     engine.startGame(twoPlayer: true)

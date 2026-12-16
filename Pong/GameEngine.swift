@@ -41,10 +41,11 @@ enum AIDifficulty: String, CaseIterable, Identifiable {
     }
 
     /// Distance from target the CPU ignores. Forgives small misses on Easy.
+    /// Normal is 0 so it tracks exactly as the pre-difficulty build did.
     var deadZone: CGFloat {
         switch self {
         case .easy: return 28
-        case .normal: return 10
+        case .normal: return 0
         case .hard: return 0
         }
     }
@@ -206,16 +207,19 @@ final class GameEngine: ObservableObject {
         guard aiDifficulty.predictsBall, ballVelocity.dx != 0 else { return ballPos.y }
         let time = (leftPaddleX - ballPos.x) / ballVelocity.dx
         guard time > 0 else { return ballPos.y }
-        return Self.reflectedY(ballPos.y + ballVelocity.dy * CGFloat(time), height: courtSize.height)
+        return Self.reflectedY(ballPos.y + ballVelocity.dy * CGFloat(time), height: courtSize.height, inset: ballSize / 2)
     }
 
-    /// Folds an unbounded Y into `0...height` as if it bounced off both walls.
-    static func reflectedY(_ y: CGFloat, height: CGFloat) -> CGFloat {
-        guard height > 0 else { return y }
-        let period = height * 2
-        var value = y.truncatingRemainder(dividingBy: period)
+    /// Folds an unbounded Y into the ball centre's range
+    /// `inset...(height - inset)`, matching how `updateBall`
+    /// bounces the centre off the top and bottom walls.
+    static func reflectedY(_ y: CGFloat, height: CGFloat, inset: CGFloat) -> CGFloat {
+        let range = height - inset * 2
+        guard range > 0 else { return y }
+        let period = range * 2
+        var value = (y - inset).truncatingRemainder(dividingBy: period)
         if value < 0 { value += period }
-        return value > height ? period - value : value
+        return inset + (value > range ? period - value : value)
     }
 
     private func clampMove(current: CGFloat, target: CGFloat, dt: TimeInterval, minY: CGFloat, maxY: CGFloat, speedScale: CGFloat = 1.0) -> CGFloat {
