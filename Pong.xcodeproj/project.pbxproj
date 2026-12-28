@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1F0C9D2E7B34A5896C1D201 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1F0C9D2E7B34A5896C1D202 /* PrivacyInfo.xcprivacy */; };
 		03F3FC4E185653894578DD7D /* SafeAreaProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */; };
 		0A36EB72904C764A7DE66C92 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BA3FEB3B00C5DE37386AB640 /* Assets.xcassets */; };
 		0C30A7B2BE2BD44F72767228 /* GameFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CFEF37DDCE99B8FB95CA679 /* GameFeel.swift */; };
@@ -34,6 +35,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1F0C9D2E7B34A5896C1D202 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0D6D800275DD1BB32FD7C573 /* GameFeelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameFeelTests.swift; sourceTree = "<group>"; };
 		38B9D137F93950D69EBC4893 /* AIDifficultyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIDifficultyTests.swift; sourceTree = "<group>"; };
 		3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeAreaProvider.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 				CEECA1F02F021A2CDCC378BE /* Info.plist */,
 				8F43A974C34C99878B86F318 /* NetworkManager.swift */,
 				4B6EC936AF1E39D7ABE4CFED /* PongApp.swift */,
+				A1F0C9D2E7B34A5896C1D202 /* PrivacyInfo.xcprivacy */,
 				3F130C489375ACE187055BF8 /* SafeAreaProvider.swift */,
 				7597CDED5E010EE6D01F6299 /* Theme.swift */,
 				9E13FADB383CA97433660ADB /* ThemePickerView.swift */,
@@ -181,6 +184,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0A36EB72904C764A7DE66C92 /* Assets.xcassets in Resources */,
+				A1F0C9D2E7B34A5896C1D201 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
